@@ -1,37 +1,33 @@
 # BimContour Viewer
 
-Открытый 3D-вьюер BIM-моделей по данным [BimContour Storage](https://github.com/BimContour/bimcontour-storage).
-Компонент на Vue 3 и Three.js; также поставляется как самостоятельная демо-страница. Используется
-в [BimContour BI](https://github.com/BimContour/bimcontour-bi) для источника BimContour.
+An open-source Vue 3 and Three.js viewer for BIM model data from
+[BimContour Storage](https://github.com/BimContour/bimcontour-storage). It runs as a standalone
+demo and supplies the BimContour source's 3D view in [BimContour BI](https://github.com/BimContour/bimcontour-bi).
 
-## Возможности
+## Features
 
-- отображение триангулированных мешей (`positions`/`indices`) и габаритных боксов (`bounds`) в метрах;
-- ориентированные по Revit оси X/Y/Z (Z вверх), орбита, панорамирование, зум;
-- выбор элемента кликом (Ctrl/Shift — добавить/убрать), клик по пустому месту снимает выделение;
-- подсветка выбранных элементов и синхронизация выделения с таблицами BI по `ElNum`/`modelVersionId`;
-- несколько моделей в одной сцене (каждый элемент получает `modelVersionId`);
-- загрузка всех страниц геометрии версии из BimContour Storage, прогресс загрузки.
+- Triangulated meshes (`positions` and `indices`) and axis-aligned bounding boxes (`bounds`), in meters.
+- Revit X/Y/Z axes with Z up, orbit, pan, and zoom.
+- Click to select elements. Use Ctrl or Shift to add or remove a selection. Click the background to clear it.
+- Selection highlighting and synchronization with BI tables by `ElNum` and `modelVersionId`.
+- Multiple model versions in one scene, full geometry pagination, and load progress.
 
-## Запуск демо
+## Run the demo
 
-Нужны Node.js 22+ и запущенный BimContour Storage (`npm start` в его репозитории, порт 8788).
+Start BimContour Storage with `npm start` in its repository. It defaults to port 8788.
+Use Node.js 22 or newer for the viewer.
 
 ```powershell
 npm install
 npm run dev          # http://127.0.0.1:8789
+npm test             # Geometry and loader tests without a browser
+npm run build        # Production demo in dist/
 ```
 
-В верхней панели укажите адрес хранилища (по умолчанию `http://127.0.0.1:8788`), выберите
-опубликованную модель и версию. Можно сразу открыть версию:
-`http://127.0.0.1:8789/?api=http://127.0.0.1:8788&version=bcv-…`.
+Enter the Storage address in the top bar and select a published model and version. You can also
+open a version directly at `http://127.0.0.1:8789/?api=http://127.0.0.1:8788&version=bcv-example`.
 
-```powershell
-npm test             # unit-тесты геометрии и загрузчика (без браузера)
-npm run build        # production-сборка демо в dist/
-```
-
-## Использование компонента
+## Using the component
 
 ```vue
 <script setup>
@@ -57,53 +53,47 @@ async function open(versionId) {
 </template>
 ```
 
-`BimContourViewer` занимает 100% ширины/высоты контейнера (минимум 240 px). Методы через `ref`:
-`fit()` — вписать всё, `focusSelection()` — приблизить к выделению.
+`BimContourViewer` fills its container with a minimum height of 240 px. Use a component ref
+to call `fit()` for the entire scene or `focusSelection()` for the current selection.
 
-### Props
-
-| Prop | Тип | Назначение |
+| Prop | Type | Description |
 |---|---|---|
-| `items` | `Array` | Элементы геометрии из `/api/versions/:id/geometry`: `{guid, elNum?, name?, category?, triangles?, positions?, indices?, bounds?, modelVersionId?}` |
-| `selection` | `Array` | Выделение: `[{modelVersionId?, elNum?, guid?}]` или список `elNum`; пустой массив снимает выделение |
+| `items` | `Array` | Geometry from `/api/versions/:id/geometry`, with `{guid, elNum?, name?, category?, triangles?, positions?, indices?, bounds?, modelVersionId?}` |
+| `selection` | `Array` | Selection as `[{modelVersionId?, elNum?, guid?}]` or a list of element numbers. An empty array clears the selection. |
 
-### События
-
-| Событие | Payload |
+| Event | Payload |
 |---|---|
-| `select` | Массив выбранных `{modelVersionId, elNum, guid}` (пустой — клик по фону) |
-| `ready` | `{elements, triangles}` после построения сцены |
+| `select` | An array of selected `{modelVersionId, elNum, guid}` objects. A background click emits an empty array. |
+| `ready` | `{elements, triangles}` after the scene is built. |
 
-### Данные геометрии
+### Geometry
 
-- `positions` — плоский массив `x,y,z` для каждой вершины, три вершины на треугольник (без индексов) либо с `indices`;
-- `indices` — необязательные индексы вершин (кратно 3);
-- `bounds: {min:[x,y,z], max:[x,y,z]}` — габаритный бокс, если меш не выгружен;
-- единицы — **метры**, координаты Revit X/Y/Z (Z вверх).
+- `positions` is a flat array of vertex coordinates in `x,y,z` order. Three consecutive vertices
+  form a triangle for a non-indexed mesh.
+- `indices` is an optional vertex index array. Its length is a multiple of three.
+- `bounds: {min:[x,y,z], max:[x,y,z]}` defines a fallback bounding box.
+- Coordinates use Revit axes and meters. Colors are determined by `category`. Bounding boxes
+  of the same color share a Three.js `InstancedMesh`.
 
-Цвет элемента детерминированно выбирается по `category`. Для `bounds`-элементов одного цвета
-используется `InstancedMesh`, поэтому даже модель из десятков тысяч боксов остаётся отзывчивой.
+## Repository layout
 
-## Структура
+| Path | Purpose |
+|---|---|
+| `src/BimContourViewer.vue` | Vue props, events, and component methods |
+| `src/core/scene.js` | Three.js scene, WebGL, orbit controls, and raycasting |
+| `src/core/geometry.js` | Geometry, selection, and category color helpers |
+| `src/core/storage.js` | Paginated BimContour Storage geometry loader |
+| `src/App.vue` and `src/main.js` | Standalone demo |
+| `tests/geometry.test.mjs` | Browser-independent geometry tests |
 
-```text
-src/
-  BimContourViewer.vue     Vue-обёртка (props, события, методы)
-  core/scene.js            императивная сцена Three.js (WebGL, OrbitControls, raycast)
-  core/geometry.js         чистые функции: bounds, объединение, цвета, выделение
-  core/storage.js          загрузчик страниц геометрии BimContour Storage
-  App.vue, main.js         демо-страница
-tests/geometry.test.mjs    node:test без браузера
-```
+## BimContour BI integration
 
-## Интеграция с BimContour BI
+BI ships a synchronized copy under `web/src/components/bimcontour-viewer/`. It proxies geometry from
+`GET /api/viewer/bimcontour/geometry` on the BI server at port 8790. Matrix selection flows into the
+`selection` prop and the viewer's `select` event highlights the matching rows or report elements.
 
-Исходники компонента и ядра из этого репозитория поставляются в
-`web/src/components/bimcontour-viewer/` BimContour BI (синхронизированная копия). BI проксирует
-геометрию через `GET /api/viewer/bimcontour/geometry`, чтобы браузер обращался только к своему
-серверу `:8790`, и передаёт выделение из матрицы в `selection`. Выделение в 3D возвращается в
-BI событием `select` и подсвечивает строку/элементы статьи.
+## Community and license
 
-## Лицензия
+[Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Security Policy](SECURITY.md)
 
-Код распространяется по лицензии [MIT](LICENSE). Three.js распространяется по лицензии MIT.
+The viewer and Three.js use the [MIT license](LICENSE).
