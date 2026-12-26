@@ -29,6 +29,24 @@ open a version directly at `http://127.0.0.1:8789/?api=http://127.0.0.1:8788&ver
 
 ## Using the component
 
+### Install from GitHub Packages
+
+The package is published as `@bimcontour/viewer` to GitHub Packages. Use a GitHub token with
+`read:packages`, map the scope to GitHub's npm registry, then install the package:
+
+```ini
+# .npmrc
+@bimcontour:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+```
+
+```sh
+npm install @bimcontour/viewer
+```
+
+Releases are also attached to [GitHub Releases](https://github.com/BimContour/bim-viewer/releases)
+as installable `.tgz` archives.
+
 ```vue
 <script setup>
 import { ref } from 'vue'
