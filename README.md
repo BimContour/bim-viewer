@@ -44,7 +44,7 @@ The package is published as `@bimcontour/viewer` to GitHub Packages. Use a GitHu
 npm install @bimcontour/viewer
 ```
 
-Releases are also attached to [GitHub Releases](https://github.com/BimContour/bim-viewer/releases)
+Releases are also attached to [GitHub Releases](https://github.com/BimContour/bimcontour-viewer/releases)
 as installable `.tgz` archives.
 
 ```vue
